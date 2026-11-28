@@ -1,30 +1,44 @@
-/* Rodapé de crédito: fixo no pé da tela, não altera o layout e não vai para impressão nem PDF */
+/* Rodapé de crédito: só na tela, sem alterar o layout; não vai para impressão nem PDF */
 (function () {
   if (window.__rodapeCredito) return;
   window.__rodapeCredito = 1;
-  var d;
-  function ajusta() {
-    if (!d) return;
-    var off = 6, ch = document.body.children;
+  var d, modo;
+  function barra() {
+    var off = 0, ch = document.body.children;
     for (var i = 0; i < ch.length; i++) {
       var e = ch[i];
       if (e === d || e.tagName === "SCRIPT" || e.tagName === "STYLE") continue;
       var cs = getComputedStyle(e);
       if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
       var r = e.getBoundingClientRect();
-      if (r.height > 0 && r.height < 220 && r.bottom >= innerHeight - 2 && r.top > innerHeight / 2) off = Math.max(off, Math.round(r.height) + 8);
+      if (r.height > 0 && r.height < 220 && r.bottom >= innerHeight - 2 && r.top > innerHeight / 2) off = Math.max(off, Math.round(r.height));
     }
-    d.style.bottom = off + "px";
+    return off;
+  }
+  function ajusta() {
+    if (!d) return;
+    var b = barra();
+    if (modo === "fixo") d.style.bottom = (b ? b + 8 : 6) + "px";
+    else if (modo === "abs") d.style.bottom = (b ? b + 8 : 12) + "px";
+    else d.style.marginBottom = b ? (b + 16) + "px" : "0";
   }
   function montar() {
     if (document.getElementById("rodape-credito")) return;
+    var b = document.body, c = b.className || "", cs = getComputedStyle(b);
+    modo = (/min-h-screen/.test(c) && /items-center/.test(c)) ? "fixo" : (cs.display === "flex" ? "abs" : "fluxo");
+    var css = "#rodape-credito{font:400 12px/1.3 Inter,Arial,sans-serif;color:#7b8494;text-align:center;padding:10px 12px;box-sizing:border-box;pointer-events:none;user-select:none}" +
+      "#rodape-credito.fixo{position:fixed;left:0;right:0;bottom:6px;padding:0 12px;z-index:5}" +
+      "#rodape-credito.abs{position:absolute;left:0;right:0;bottom:12px;padding:0 12px}" +
+      "@media print{#rodape-credito{display:none!important}}";
     var st = document.createElement("style");
-    st.textContent = "#rodape-credito{position:fixed;left:0;right:0;bottom:6px;z-index:5;font:400 12px/1.3 Inter,Arial,sans-serif;color:#7b8494;text-align:center;padding:0 12px;pointer-events:none;user-select:none}@media print{#rodape-credito{display:none!important}}";
+    st.textContent = css;
     document.head.appendChild(st);
     d = document.createElement("div");
     d.id = "rodape-credito";
+    d.className = modo === "fluxo" ? "" : modo;
     d.textContent = "2026 | Desenvolvido por Eudes Paulino de Souza | eudes.souza@globalhitss.com.br";
-    document.body.appendChild(d);
+    if (modo === "abs" && cs.position === "static") b.style.position = "relative";
+    b.appendChild(d);
     ajusta();
     setInterval(ajusta, 1500);
     addEventListener("resize", ajusta);
