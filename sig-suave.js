@@ -149,3 +149,6 @@
   W.addEventListener("mouseup", fimM, O);
   document.addEventListener("mouseleave", fimM, true);
 })();
+
+/* rodapé de crédito */
+(function () { var s = document.createElement("script"); s.src = "rodape.js"; document.head.appendChild(s); })();
