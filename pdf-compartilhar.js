@@ -168,6 +168,13 @@
       }
       var d = doc.createElement("div");
       CAMPOS.forEach(function (p) { d.style.setProperty(p, cs.getPropertyValue(p)); });
+      /* campo preenchido automaticamente (iPhone): o realce azul do autopreenchimento nao vai para o PDF */
+      (function () {
+        var auto = false;
+        [":-webkit-autofill", ":autofill"].forEach(function (s) { try { if (el.matches(s)) auto = true; } catch (e) {} });
+        var bgc = cs.getPropertyValue("background-color").replace(/\s/g, "");
+        if (auto || bgc === "rgb(232,240,254)") d.style.setProperty("background-color", "rgba(0, 0, 0, 0)");
+      })();
       d.style.setProperty("color", cor);
       d.style.setProperty("overflow", "hidden");
       if (tag === "TEXTAREA") {
