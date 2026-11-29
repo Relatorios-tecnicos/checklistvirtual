@@ -152,3 +152,16 @@
 
 /* rodapé de crédito */
 (function () { var s = document.createElement("script"); s.src = "rodape.js"; document.head.appendChild(s); })();
+
+/* Tira o realce azul do preenchimento automatico (iPhone) dos campos, para nao ir para o PDF */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = "input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,textarea:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #fff inset !important;box-shadow:0 0 0 1000px #fff inset !important;-webkit-text-fill-color:#000 !important;transition:background-color 99999s ease-out 0s}";
+  document.head.appendChild(st);
+  function semAuto() {
+    var l = document.querySelectorAll("input:not([type=checkbox]):not([type=radio]),textarea");
+    for (var i = 0; i < l.length; i++) { l[i].setAttribute("autocomplete", "off"); l[i].setAttribute("autocorrect", "off"); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", semAuto); else semAuto();
+  window.addEventListener("load", semAuto);
+})();
