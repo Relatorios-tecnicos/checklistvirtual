@@ -269,7 +269,7 @@ function preencherDoChamado(texto) {
   }
 
   /* Justificativa / anormalidade = "DESCRIÇÃO:" do chamado */
-  const mDesc = texto.match(/DESCRI[ÇC][ÃA]O[ \t]*:[ \t]*([^\n]+)/i);
+  const mDesc = texto.match(/DESCRI[ÇC][ÃA]O(?:[ \t]+DO[ \t]+PROBLEMA)?[ \t]*:[ \t]*([^\n]+)/i);
   if (mDesc) marca("Justificativa", definir("rat-justificativa", mDesc[1].trim().replace(/[,;\s]+$/, "")));
 
   return achou;
