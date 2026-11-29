@@ -172,8 +172,9 @@
       (function () {
         var auto = false;
         [":-webkit-autofill", ":autofill"].forEach(function (s) { try { if (el.matches(s)) auto = true; } catch (e) {} });
-        var bgc = cs.getPropertyValue("background-color").replace(/\s/g, "");
-        if (auto || bgc === "rgb(232,240,254)") d.style.setProperty("background-color", "rgba(0, 0, 0, 0)");
+        var mc = cs.getPropertyValue("background-color").match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+        var azulClaro = !!mc && +mc[1] > 200 && +mc[2] > 200 && +mc[3] > 235 && (+mc[3] - +mc[1]) >= 10;
+        if (auto || azulClaro) d.style.setProperty("background-color", "rgba(0, 0, 0, 0)");
       })();
       d.style.setProperty("color", cor);
       d.style.setProperty("overflow", "hidden");
