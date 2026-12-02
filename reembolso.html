@@ -1747,6 +1747,9 @@ document.addEventListener('submit',async ev=>{
       obj.km=obj.split['CFTV BRADESCO']+obj.split['TELMEX'];
       if(!(obj.km>0)){toast('Informe o km de cada projeto');return}
     }else obj.split=null;
+    {const cs=obj.chamado.split(/\s*\/\s*/).filter(Boolean);const dup=cs.length?u.entries.find(x=>x.id!==editId&&String(x.chamado||'').split(/\s*\/\s*/).some(c=>c&&cs.includes(c))):null;
+      if(dup){const rep=cs.find(c=>String(dup.chamado).split(/\s*\/\s*/).includes(c));const d=String(dup.date||'').split('-').reverse().join('/');
+        if(!confirm('O chamado '+rep+' j\u00e1 foi lan\u00e7ado em '+d+'.\n\nLan\u00e7ar de novo mesmo assim?'))return}}
     if(editId){const e=u.entries.find(x=>x.id===editId);Object.assign(e,obj);editId=null}
     else{obj.id=newId();u.entries.push(obj)}
     {const stx=stat(u,obj.date.slice(0,7));if(stx.s==='Ajuste'&&diasAjuste(stx,obj.date.slice(0,7)).has(obj.date)){stx.feitos=[...new Set([...(stx.feitos||[]),obj.date])]}}
