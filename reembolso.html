@@ -1481,7 +1481,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='ptab'){prevTab=b.dataset.t}
   else if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark'}
   else if(a==='addstop'){const f=b.closest('form');const s=f.querySelector('.stops .s').cloneNode(true);s.querySelector('select').value='';s.dataset.ch='';s.dataset.proj='';b.before(s);return}
-  else if(a==='rmstop'){const f=b.closest('form');const all=f.querySelectorAll('.stops .s');if(all.length>1){b.closest('.s').remove();atualizaSplit(f)}return}
+  else if(a==='rmstop'){const f=b.closest('form');const all=f.querySelectorAll('.stops .s');const row=b.closest('.s');const chs=(row.dataset.ch||'').split(' / ').map(x=>x.trim()).filter(Boolean);if(chs.length){const cf=f.elements.chamado;cf.value=cf.value.split(' / ').map(x=>x.trim()).filter(x=>x&&!chs.includes(x)).join(' / ')}if(all.length>1){row.remove()}else{row.querySelector('select').value='';row.dataset.ch='';row.dataset.proj=''}atualizaSplit(f);return}
   else if(a==='edit'){editId=+b.dataset.id;const ed=u.entries.find(x=>x.id===editId);if(ed&&ed.fotos)await Promise.all(ed.fotos.map(f=>fotoGet(f.id)));window.scrollTo({top:0,behavior:'smooth'})}
   else if(a==='cancel'){draftClear('entry:'+editId);editId=null}
   else if(a==='del'){if(!confirm('Excluir este lançamento?'))return;u.entries=u.entries.filter(x=>x.id!==+b.dataset.id)}
