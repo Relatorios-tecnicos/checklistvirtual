@@ -464,7 +464,7 @@ async function kmRota(home,stops){
 }
 function linkMaps(home,stops){
   const seq=[home,...stops,home];
-  return'https://www.google.com/maps/dir/'+seq.map(a=>{const c=coordDe(a)||geoCache()[a];return c?c.lat+','+c.lon:encodeURIComponent(a)}).join('/');
+  return'https://www.google.com/maps/dir/'+seq.map(a=>{const c=coordDe(a);return c?c.lat+','+c.lon:encodeURIComponent(String(a).replace(/\bCEP\s*:?\s*/gi,'').replace(/\s*\/\s*/g,', ').replace(/\s+-\s+/g,', ').replace(/\s+/g,' ').replace(/,\s*,/g,',').trim())}).join('/');
 }
 
 
