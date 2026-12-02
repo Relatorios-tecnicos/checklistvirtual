@@ -238,7 +238,10 @@ function preencherDoChamado(texto) {
   let cep = valorDe(linhas, "CEP/Código Postal").replace(/\D/g, "");
   if (cep.length === 8) cep = cep.slice(0, 5) + "-" + cep.slice(5);
   const end = [rua, cidade, cep ? "CEP " + cep : ""].filter(Boolean).join(" - ");
-  marca("Endereço", definir("rat-endereco", end));
+  /* Endereço corrigido pelo suporte dentro da descrição ("Endereço : ..."): tem prioridade sobre o do cabeçalho */
+const mEndDesc = texto.match(/Endere[\u00e7c]o[ \t\u00a0]*:[ \t\u00a0]*([^\n]+?)(?=[ \t\u00a0]{2,}[A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff \t\u00a0\/]{1,40}:|[ \t\u00a0]+Atividades[ \t\u00a0]+previstas|\n|$)/i);
+const endDesc = mEndDesc ? mEndDesc[1].replace(/[\u2013\u2014]/g, "-").replace(/[ \t\u00a0]+/g, " ").replace(/ ,/g, ",").trim().replace(/[,;\s-]+$/, "") : "";
+marca("Endereço", definir("rat-endereco", endDesc || end));
 
   /* Nome do site: cliente final + cidade (ex.: O BOTICÁRIO - INDAIATUBA) */
   const mCli = texto.match(/(?:^|\n)[ \t]*CLIENTE[ \t]*:[ \t]*([^\n]+)/i);
