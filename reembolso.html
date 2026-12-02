@@ -324,7 +324,7 @@ function parseChamado(t){
   t=String(t||'').replace(/\r/g,'');
   const g=(re)=>{const m=re.exec(t);return m?m[1].trim():''};
   const r={};
-  r.chamado=g(/Id do Chamado\s*:?\s*\n?\s*(\d+-\d+)/i)||g(/N[úu]mero Field:\s*(\S+)/i)||g(/^N[úu]mero:\s*(\S+)/im)||g(/\b(F\d{8,})\b/)||g(/\b(1-\d{6,})\b/);
+  r.chamado=g(/Id do Chamado\s*:?\s*\n?\s*(\d+-\d+)/i)||g(/N[úu]mero Field:\s*(\S+)/i)||g(/^N[úu]mero:\s*(\S+)/im)||g(/\b(F\d{8,})\b/)||((t.replace(/OS\s+Primesys\s*:\s*[\w-]+/gi,'').match(/\b(1-\d{6,})\b/)||[])[1]||'');
   r.projeto=/^1-/.test(r.chamado)?'TELMEX':(/^F\d/i.test(r.chamado)?'CFTV BRADESCO':(/telmex/i.test(t)?'TELMEX':(/cftv|bradesco/i.test(t)?'CFTV BRADESCO':'')));
   let end=(g(/Endere[\u00e7c]o[ \t\u00a0]*:[ \t\u00a0]*([^\n]+?)(?=[ \t\u00a0]{2,}[A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff \t\u00a0\/]{1,40}:|[ \t\u00a0]+Atividades[ \t\u00a0]+previstas|\n|$)/i)||'').replace(/[\u2013\u2014]/g,'-').replace(/[ \t\u00a0]+/g,' ').replace(/ ,/g,',').replace(/[,;\s-]+$/,'')||g(/Endere[çc]o do atendimento:\s*(.+)/i)||g(/^Endere[çc]o\s*\n\s*(.+)$/im)||g(/^Endere[çc]o:\s*(.+)$/im);
   const cep=g(/CEP\/C[óo]digo Postal\s*\n?\s*(\d{5}-?\d{3})/i);
@@ -333,6 +333,7 @@ function parseChamado(t){
   let nome=g(/^Nome:\s*(.+)$/im);
   if(!nome&&r.projeto==='TELMEX')nome=g(/Servi[çc]o:\s*(.+)$/im);
   if(nome&&/^(manuten|instala|preventiva|corretiva|vistoria|visita)/i.test(nome))nome='';
+  if(!nome&&end){const mc=end.match(/-\s*([^-\/,]+?)\s*\/\s*[A-Za-z]{2}\b/);if(mc)nome=mc[1].trim()+' - '+end.split(',')[0].trim()}
   if(!nome&&end){const p=end.split(',').map(x=>x.trim());const uf=/^[A-Za-z]{2}$/.test(p[p.length-1])?1:0;const cid=p[p.length-1-uf]||'';nome=(cid&&p[0]&&cid!==p[0]?cid+' - '+p[0]:p[0]||'')}
   r.nome=nome.replace(/\s+/g,' ').slice(0,60);
   const d=/^Data\s*:?\s*\n?\s*(\d{2})\/(\d{2})\/(\d{2,4})\s*$/im.exec(t);
