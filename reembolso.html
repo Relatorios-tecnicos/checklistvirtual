@@ -654,6 +654,9 @@ async function genControle(user,month){
   /* colunas de dinheiro (Pedágio, Estacionamento, Hospedagem, Alimentação…): toda célula sem formato recebe o de moeda */
   for(let r=2;r<=134;r++){const ref=sheet.style('K'+r)||sheet.style('L'+r);if(!ref)continue;
     for(const col of['J','K','L','M','N','O']){const c=sheet.cell(col+r);if(!c.getAttribute('s'))c.setAttribute('s',ref)}}
+  {const cf=zip.file('docProps/core.xml');if(cf){let cx=await cf.async('string');
+    cx=/<dc:creator[^>]*>[^<]*<\/dc:creator>|<dc:creator\s*\/>/.test(cx)?cx.replace(/<dc:creator[^>]*>[^<]*<\/dc:creator>|<dc:creator\s*\/>/,'<dc:creator>Adriano De Oliveira</dc:creator>'):cx.replace('</cp:coreProperties>','<dc:creator>Adriano De Oliveira</dc:creator></cp:coreProperties>');
+    cx=cx.replace(/(<dcterms:created[^>]*>)[^<]*(<\/dcterms:created>)/,(m,x,y)=>x+'2025-09-19T13:45:56Z'+y);zip.file('docProps/core.xml',cx)}}
   return saveTpl(zip,sheet,styles);
 }
 async function genKm(user,month){
