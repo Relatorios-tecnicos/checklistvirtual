@@ -225,6 +225,7 @@ async function openTpl(key){
 async function saveTpl(zip,sheet,styles){
   zip.file('xl/worksheets/sheet1.xml',sheet.xml());
   if(styles)zip.file('xl/styles.xml',styles.xml());
+  {const rf=zip.file('_rels/.rels');if(rf){const rx=await rf.async('string');zip.file('_rels/.rels',rx.replace(/Type="[^"]*core-properties"/i,'Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"'))}}
   return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
 }
 
