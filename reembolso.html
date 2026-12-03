@@ -795,15 +795,20 @@ async function montaKmPdf(u,month){
   const azul=rgb(.55,.66,.86),cinza=rgb(.8,.8,.8),claro=rgb(.851,.878,.945),preto=rgb(0,0,0),bordaF=rgb(.7,.7,.7);
   const C={dt:{x:223.9,w:25.9},tr:{x:253,w:158},mo:{x:414.7,w:136.1},km:{x:554.4,w:29.5},fa:{x:587.5,w:30.2}};
   const fsT=Math.min(5,152/f.widthOfTextAtSize('A: Av. Pres. Juscelino Kubitschek de Oliveira, 275 - Parque Brasil 500, Paulínia - SP, 13140-',1));
-  const lp=6.1,minL=3,GAP=1.4,vazioH=6.5,Y0=134.3,YMAX=566;
+  let lp=6.1,GAP=1.4,vazioH=6.5,PAD=4.7;const minL=3,Y0=134.3,YMAX=566;
   const ctr=(pg,txt,x,w,mid,sz,font)=>pg.drawText(cl(txt),{x:x+(w-font.widthOfTextAtSize(cl(txt),sz))/2,y:T(mid)-sz*.35,size:sz,font});
   const bloco=(pg,lines,x,mid,sz)=>{const n=lines.length;lines.forEach((l,k)=>pg.drawText(cl(l),{x,y:T(mid-(n-1)*lp/2+k*lp)-sz*.35,size:sz,font:f}))};
   let pg,y,pagN=0;
   // pré-cálculo: onde termina o conteúdo da última página (para o fundo cinza e a moldura acompanharem)
-  let simY=Y0,simP=0;
-  c.rows.forEach(e=>{const n=Math.max(minL,quebra(e.trajeto,f,fsT,C.tr.w-4).length,quebra(motivoKm(e),f,fsT,C.mo.w-4).length);const rh=n*lp+4.7;if(simY+rh>YMAX){simP++;simY=39.5}simY+=rh+GAP});
-  for(let i=c.rows.length;i<25&&simY+vazioH<=YMAX;i++)simY+=vazioH+GAP;
-  if(simY+8>YMAX+6){simP++;simY=39.5}
+  const sim=()=>{let sy=Y0,sp=0;
+    c.rows.forEach(e=>{const n=Math.max(minL,quebra(e.trajeto,f,fsT,C.tr.w-4).length,quebra(motivoKm(e),f,fsT,C.mo.w-4).length);const rh=n*lp+PAD;if(sy+rh>YMAX){sp++;sy=39.5}sy+=rh+GAP});
+    for(let i=c.rows.length;i<25&&sy+vazioH+9<=YMAX;i++)sy+=vazioH+GAP;
+    if(sy+8>YMAX+6){sp++;sy=39.5}
+    return{sy,sp}};
+  /* se o relatório passaria de 1 página só por causa de espaço, compacta as linhas até caber (Total na mesma folha) */
+  let simY,simP;{const b=[lp,GAP,vazioH,PAD];let ok=false;
+    for(const k of[1,.95,.9,.85,.8]){lp=b[0]*k;GAP=b[1]*k;vazioH=b[2]*k;PAD=b[3]*k;const r=sim();simY=r.sy;simP=r.sp;if(simP===0){ok=true;break}}
+    if(!ok){lp=b[0];GAP=b[1];vazioH=b[2];PAD=b[3];const r=sim();simY=r.sy;simP=r.sp}}
   const fimUlt=simY+7.2+4,nPag=simP+1;
   const novaPag=(primeira)=>{
     pg=out.addPage([PW,PH]);pagN++;
@@ -843,7 +848,7 @@ async function montaKmPdf(u,month){
     ctr(pg,'0,00',C.fa.x,C.fa.w,y+h/2,3.9,fb);y+=h+GAP;
   };
   c.rows.forEach((e,i)=>{
-    const lt=quebra(e.trajeto,f,fsT,C.tr.w-4),lm=quebra(motivoKm(e),f,fsT,C.mo.w-4);const n=Math.max(minL,lt.length,lm.length);const rh=n*lp+4.7;
+    const lt=quebra(e.trajeto,f,fsT,C.tr.w-4),lm=quebra(motivoKm(e),f,fsT,C.mo.w-4);const n=Math.max(minL,lt.length,lm.length);const rh=n*lp+PAD;
     if(y+rh>YMAX)novaPag(false);
     const mid=y+rh/2;
     pg.drawText(String(i+1),{x:222.6-f.widthOfTextAtSize(String(i+1),4),y:T(mid)-1.4,size:4,font:f});
@@ -854,7 +859,7 @@ async function montaKmPdf(u,month){
     ctr(pg,String(e.km),C.km.x,C.km.w,mid,4,f);ctr(pg,num(e.km*FATOR),C.fa.x,C.fa.w,mid,4,fb);
     y+=rh+GAP;
   });
-  for(let i=c.rows.length;i<25&&y+vazioH<=YMAX;i++)linhaVazia(i);
+  for(let i=c.rows.length;i<25&&y+vazioH+9<=YMAX;i++)linhaVazia(i);
   if(y+8>YMAX+6)novaPag(false);
   // total
   const th=7.2;
