@@ -665,7 +665,8 @@ async function genKm(user,month){
   c.rows.slice(0,LIM.kmLinhas).forEach((e,i)=>{
     const r=15+2*i;
     sheet.set('C'+r,serial(e.date),styles.date(sheet.style('C'+r)));
-    sheet.set('E'+r,e.trajeto);
+    sheet.set('E'+r,e.trajeto,styles.wrap(sheet.style('E'+r)));
+    {const ln=Math.max(1,Math.ceil(String(e.trajeto||'').length/72));if(ln>1)sheet.height(r,Math.round(ln*14.5+4))}
     sheet.set('J'+r,motivoKm(e));
     sheet.set('Q'+r,+e.km||null);
   });
