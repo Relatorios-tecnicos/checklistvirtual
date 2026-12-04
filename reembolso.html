@@ -664,7 +664,7 @@ async function genControle(user,month){
 /* Reembolso KM: o modelo traz 25 blocos (dado nas linhas 15,17..63; separador nas pares; linha 64 fecha). O padrão são 19; passando disso o app acrescenta blocos. */
 const KM_PADRAO=19,KM_MODELO=25;
 function ajustaKm(xml,n){
-  xml=xml.replace(/<col [^>]*\/>/g,m=>{const mn=+(m.match(/ min="(\d+)"/)||[])[1];return mn>=22?m.replace('hidden="false"','hidden="true"'):m}).replace('zoomScale="100" zoomScaleNormal="100"','zoomScale="70" zoomScaleNormal="70"').replace('</cols>','<col min="258" max="16384" width="1.875" hidden="1" customWidth="1"/></cols>');
+  xml=xml.replace(/<col [^>]*\/>/g,m=>{const mn=+(m.match(/ min="(\d+)"/)||[])[1];return mn>=22?m.replace('hidden="false"','hidden="true"'):m}).replace('zoomScale="100" zoomScaleNormal="100"','zoomScale="100" zoomScaleNormal="100"').replace('</cols>','<col min="258" max="16384" width="1.875" hidden="1" customWidth="1"/></cols>');
   const antes=64;
   if(n<KM_MODELO)xml=ajustaLinhas(xml,63,antes,-2*(KM_MODELO-n));
   else if(n>KM_MODELO){
