@@ -1398,13 +1398,13 @@ function vComp(){
 
 
 function vTag(){
-  const u=U();const itens=u.tag||[];const dias=tagPorDia(itens);
+  const u=U();const itens=u.tag||[];const dias=tagPorDia(itens).filter(d=>String(d.date).startsWith(S.month));
   const totP=r2(dias.reduce((t,d)=>t+d.ped,0)),totE=r2(dias.reduce((t,d)=>t+d.est,0));
   return`<div class="card"><h2>Fatura da tag: pedágio e estacionamento</h2>
     <p class="sub">Leia a fatura (PDF "Histórico de lançamentos" da tag) para preencher pedágio e estacionamento de cada dia, somando as passagens da mesma data.</p>
     <div class="row"><button class="btn" data-act="lertag" ${comprovFiles.some(esPdf)?'':'disabled'}>Ler fatura dos PDFs anexados</button>
     ${dias.length?`<button class="btn primary" data-act="aplicartag">Aplicar nos lançamentos</button><button class="btn ghost" data-act="limpartag">Limpar</button>`:''}</div>
-    <div id="tagMsg" class="small muted" style="margin-top:8px">${comprovFiles.some(esPdf)?'':'Anexe o PDF da fatura acima.'}</div>
+    <div id="tagMsg" class="small muted" style="margin-top:8px">${comprovFiles.some(esPdf)?(itens.length&&!dias.length?'A fatura lida \u00e9 de outro m\u00eas. Toque em Ler fatura para ler a deste m\u00eas.':''):'Anexe o PDF da fatura acima.'}</div>
     ${dias.length?`<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Data</th><th class="n">Pedágio</th><th class="n">Estacionamento</th><th>Lançamento no dia</th></tr></thead><tbody>
     ${dias.map(d=>{const ex=u.entries.some(e=>e.date===d.date);return`<tr><td>${fmtBR(d.date)}</td><td class="n">${d.np?num(d.ped)+' ('+d.np+')':''}</td><td class="n">${d.ne?num(d.est)+' ('+d.ne+')':''}</td><td>${ex?'<span class="chip Aprovado">tem</span>':'<span class="chip Ajuste">sem lançamento</span>'}</td></tr>`}).join('')}
     <tr class="tot"><td>Total</td><td class="n">${num(totP)}</td><td class="n">${num(totE)}</td><td></td></tr></tbody></table></div>`:''}
@@ -1646,7 +1646,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='limpartag'){u.tag=[]}
   else if(a==='aplicartag'){
     let n=0;let primeiro=null;
-    tagPorDia(u.tag||[]).forEach(d=>{
+    tagPorDia(u.tag||[]).filter(d=>String(d.date).startsWith(S.month)).forEach(d=>{
       const e=u.entries.filter(x=>x.date===d.date).sort((x,y)=>x.id-y.id)[0];
       if(!e)return;
       if(d.np)e.pedagio=d.ped;
