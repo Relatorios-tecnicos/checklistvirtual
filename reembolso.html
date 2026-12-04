@@ -303,7 +303,7 @@ function problemas(user,month){
     if(!String(e.chamado||'').trim())out.push({l:'warn',m:`${d}: falta o número do chamado.`});
     if((+e.pedagio>0||+e.estac>0)&&false)out.push({});
   });
-  if(c.rows.length>LIM.kmLinhas)out.push({l:'err',m:`O modelo do Reembolso KM comporta ${LIM.kmLinhas} dias; há ${c.rows.length}.`});
+  if(false)out.push({l:'err',m:`O modelo do Reembolso KM comporta ${LIM.kmLinhas} dias; há ${c.rows.length}.`});
   c.rows.forEach(e=>{if(EXTRAS.includes('outros')&&+e.outros>0&&!String(e.outrosDesc||'').trim())out.push({l:'warn',m:`${fmtBR(e.date)}: informe o que são os "Outros" (${brl(e.outros)}).`})});
   const dias={};c.rows.forEach(e=>dias[e.date]=(dias[e.date]||0)+1);
   Object.entries(dias).forEach(([d,n])=>{if(n>1)out.push({l:'warn',m:`${fmtBR(d)}: ${n} lançamentos no mesmo dia (o modelo traz uma linha por dia).`})});
@@ -661,14 +661,54 @@ async function genControle(user,month){
     cx=cx.replace(/(<dcterms:created[^>]*>)[^<]*(<\/dcterms:created>)/,(m,x,y)=>x+'2025-09-19T13:45:56Z'+y);zip.file('docProps/core.xml',cx)}}
   return saveTpl(zip,sheet,styles);
 }
+/* Reembolso KM: o modelo traz 25 blocos (dado nas linhas 15,17..63; separador nas pares; linha 64 fecha). O padrão são 19; passando disso o app acrescenta blocos. */
+const KM_PADRAO=19,KM_MODELO=25;
+function ajustaKm(xml,n){
+  const antes=64;
+  if(n<KM_MODELO)xml=ajustaLinhas(xml,63,antes,-2*(KM_MODELO-n));
+  else if(n>KM_MODELO){
+    const k=n-KM_MODELO,add=2*k;
+    const get=r=>xml.match(new RegExp('<row r="'+r+'"[^>]*>.*?</row>','s'))[0];
+    const rs=get(62),rd=get(63);
+    const mods=[...xml.matchAll(/<mergeCell ref="([A-Z]+)63:([A-Z]+)63"\/>/g)].map(m=>[m[1],m[2]]);
+    let novas='',mm='';
+    for(let i=0;i<k;i++){
+      const a=64+2*i,b=a+1;
+      novas+=rs.replace(/<row r="\d+"/,()=>'<row r="'+a+'"').replace(/<c r="([A-Z]+)\d+"/g,(m,c)=>'<c r="'+c+a+'"');
+      novas+=rd.replace(/<row r="\d+"/,()=>'<row r="'+b+'"').replace(/<c r="([A-Z]+)\d+"/g,(m,c)=>'<c r="'+c+b+'"').replace(/(<f[^>]*>)([^<]*)(<\/f>)/g,(m,x,y,z)=>x+y.replace(/\b([A-Z]+)63\b/g,(q,c)=>c+b)+z);
+      mods.forEach(([x,y])=>{mm+='<mergeCell ref="'+x+b+':'+y+b+'"/>'});
+    }
+    xml=xml.replace(/<row r="(\d+)"/g,(m,r)=>+r>=antes?'<row r="'+(+r+add)+'"':m)
+      .replace(/<c r="([A-Z]+)(\d+)"/g,(m,c,r)=>+r>=antes?'<c r="'+c+(+r+add)+'"':m)
+      .replace(/(<f[^>]*>)([^<]*)(<\/f>)/g,(m,a,b,c)=>a+shRef(b,antes,add)+c)
+      .replace(/(sqref|ref)="([^"]*)"/g,(m,a,b)=>a+'="'+shRef(b,antes,add)+'"');
+    xml=xml.replace('<row r="'+(antes+add)+'"',()=>novas+'<row r="'+(antes+add)+'"');
+    xml=xml.replace('</mergeCells>',()=>mm+'</mergeCells>').replace(/<mergeCells count="(\d+)"/,(m,c)=>'<mergeCells count="'+(+c+mods.length*k)+'"');
+  }
+  const L=15+2*(n-1);/* última linha de dados */
+  return xml.replace(/(<f[^>]*>)Q15\+Q17[^<]*(<\/f>)/,(m,a,b)=>a+'SUM(Q15:Q'+L+')'+b).replace(/(<f[^>]*>)S15\+S17[^<]*(<\/f>)/,(m,a,b)=>a+'SUM(S15:S'+L+')'+b)
+    .replace(/(<f[^>]*>)SUM\(Q15:Q63\)(<\/f>)/,(m,a,b)=>a+'SUM(Q15:Q'+L+')'+b).replace(/(<f[^>]*>)SUM\(S15:S63\)(<\/f>)/,(m,a,b)=>a+'SUM(S15:S'+L+')'+b);
+}
+async function openKm(n){
+  await lib('jszip');
+  const zip=await JSZip.loadAsync(TPL.km,{base64:true});
+  let xml=await zip.file('xl/worksheets/sheet1.xml').async('string');
+  xml=ajustaKm(xml,n);
+  const d=2*(n-KM_MODELO);
+  if(d){let wb=await zip.file('xl/workbook.xml').async('string');
+    wb=wb.replace(/(<definedName[^>]*>)([^<]*)(<\/definedName>)/g,(m,a,b,c)=>a+shRef(b,64,d)+c);zip.file('xl/workbook.xml',wb)}
+  return{zip,sheet:new Sheet(xml)};
+}
 async function genKm(user,month){
   const c=calc(user,month);const p=user.profile;
-  const{zip,sheet}=await openTpl('km');
+  const nB=Math.max(KM_PADRAO,c.rows.length);/* 19 espaços de padrão; passando disso o modelo cresce sozinho */
+  const{zip,sheet}=await openKm(nB);
   /* cores do modelo novo (01/12): cabeçalho, Fator, fundo cinza e caixas do nome */
   const styles=new Styles((await zip.file('xl/styles.xml').async('string')).replace('<fgColor rgb="FF8EA9DB"/>','<fgColor rgb="FF33CCCC"/>').replace('<fgColor rgb="FFD9E1F2"/>','<fgColor rgb="FFCCCCFF"/>').replace('<fgColor rgb="FFBFBFBF"/>','<fgColor rgb="FF969696"/>').replace('<fgColor rgb="FFF2F2F2"/>','<fgColor rgb="FFC0C0C0"/>'));
   sheet.set('G4',p.nome);sheet.set('Q4','GLOBAL HITSS');
   sheet.set('M4',/^[1-9]\d*$/.test(String(p.matricula))?+p.matricula:p.matricula);
-  c.rows.slice(0,LIM.kmLinhas).forEach((e,i)=>{
+  for(let i=0;i<nB;i++)sheet.set('B'+(15+2*i),i+1);
+  c.rows.forEach((e,i)=>{
     const r=15+2*i;
     sheet.set('C'+r,serial(e.date),styles.date(sheet.style('C'+r)));
     sheet.set('E'+r,e.trajeto,styles.wrap(sheet.style('E'+r)));
@@ -803,7 +843,7 @@ async function montaKmPdf(u,month){
   // pré-cálculo: onde termina o conteúdo da última página (para o fundo cinza e a moldura acompanharem)
   const sim=()=>{let sy=Y0,sp=0;
     c.rows.forEach(e=>{const n=Math.max(minL,quebra(e.trajeto,f,fsT,C.tr.w-4).length,quebra(motivoKm(e),f,fsT,C.mo.w-4).length);const rh=n*lp+PAD;if(sy+rh>YMAX){sp++;sy=39.5}sy+=rh+GAP});
-    for(let i=c.rows.length;i<25&&sy+vazioH+9<=YMAX;i++)sy+=vazioH+GAP;
+    for(let i=c.rows.length;i<19&&sy+vazioH+9<=YMAX;i++)sy+=vazioH+GAP;
     if(sy+8>YMAX+6){sp++;sy=39.5}
     return{sy,sp}};
   /* se o relatório passaria de 1 página só por causa de espaço, compacta as linhas até caber (Total na mesma folha) */
@@ -860,7 +900,7 @@ async function montaKmPdf(u,month){
     ctr(pg,String(e.km),C.km.x,C.km.w,mid,4,f);ctr(pg,num(e.km*FATOR),C.fa.x,C.fa.w,mid,4,fb);
     y+=rh+GAP;
   });
-  for(let i=c.rows.length;i<25&&y+vazioH+9<=YMAX;i++)linhaVazia(i);
+  for(let i=c.rows.length;i<19&&y+vazioH+9<=YMAX;i++)linhaVazia(i);
   if(y+8>YMAX+6)novaPag(false);
   // total
   const th=7.2;
