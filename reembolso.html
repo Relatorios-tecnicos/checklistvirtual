@@ -707,7 +707,7 @@ async function genKm(user,month){
   const styles=new Styles((await zip.file('xl/styles.xml').async('string')).replace('<fgColor rgb="FF8EA9DB"/>','<fgColor rgb="FF33CCCC"/>').replace('<fgColor rgb="FFD9E1F2"/>','<fgColor rgb="FFCCCCFF"/>').replace('<fgColor rgb="FFBFBFBF"/>','<fgColor rgb="FF969696"/>').replace('<fgColor rgb="FFF2F2F2"/>','<fgColor rgb="FFC0C0C0"/>'));
   sheet.set('G4',p.nome);sheet.set('Q4','GLOBAL HITSS');
   sheet.set('M4',/^[1-9]\d*$/.test(String(p.matricula))?+p.matricula:p.matricula);
-  for(let i=0;i<nB;i++)sheet.set('B'+(15+2*i),i+1);{const HK=Math.max(33,...c.rows.map(e=>Math.round(Math.max(1,Math.ceil(String(e.trajeto||'').length/72))*14.5+4)));for(let i=0;i<nB;i++)sheet.height(15+2*i,HK)}
+  for(let i=0;i<nB;i++)sheet.set('B'+(15+2*i),i+1);{const HK=Math.max(18,...c.rows.map(e=>Math.round(Math.max(1,Math.ceil(String(e.trajeto||'').length/72))*14.5+4)));for(let i=0;i<nB;i++)sheet.height(15+2*i,HK)}
   c.rows.forEach((e,i)=>{
     const r=15+2*i;
     sheet.set('C'+r,serial(e.date),styles.date(sheet.style('C'+r)));
