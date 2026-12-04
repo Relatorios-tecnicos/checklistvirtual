@@ -664,7 +664,8 @@ async function genControle(user,month){
 async function genKm(user,month){
   const c=calc(user,month);const p=user.profile;
   const{zip,sheet}=await openTpl('km');
-  const styles=new Styles(await zip.file('xl/styles.xml').async('string'));
+  /* cores do modelo novo (01/12): cabeçalho, Fator, fundo cinza e caixas do nome */
+  const styles=new Styles((await zip.file('xl/styles.xml').async('string')).replace('<fgColor rgb="FF8EA9DB"/>','<fgColor rgb="FF33CCCC"/>').replace('<fgColor rgb="FFD9E1F2"/>','<fgColor rgb="FFCCCCFF"/>').replace('<fgColor rgb="FFBFBFBF"/>','<fgColor rgb="FF969696"/>').replace('<fgColor rgb="FFF2F2F2"/>','<fgColor rgb="FFC0C0C0"/>'));
   sheet.set('G4',p.nome);
   sheet.set('M4',/^[1-9]\d*$/.test(String(p.matricula))?+p.matricula:p.matricula);
   c.rows.slice(0,LIM.kmLinhas).forEach((e,i)=>{
@@ -792,7 +793,7 @@ async function montaKmPdf(u,month){
   const PW=841.92,PH=595.32,T=t=>PH-t;
   const agora=new Date(),dd2=n=>String(n).padStart(2,'0');const rodData=`${dd2(agora.getDate())}/${dd2(agora.getMonth()+1)}/${agora.getFullYear()} / ${dd2(agora.getHours())}:${dd2(agora.getMinutes())}`;
   const quebra=(txt,font,sz,w)=>{const o=[];String(txt).split('\n').forEach(par=>{let ln='';const ws=[];par.split(/\s+/).forEach(w0=>w0.split(/(?<=\d-)(?=\d)/).forEach((q,i)=>ws.push({t:q,sp:i===0})));ws.forEach(q=>{const t=ln?ln+(q.sp?' ':'')+q.t:q.t;if(font.widthOfTextAtSize(cl(t),sz)>w&&ln){o.push(ln);ln=q.t}else ln=t});o.push(ln)});return o};
-  const azul=rgb(.55,.66,.86),cinza=rgb(.8,.8,.8),claro=rgb(.851,.878,.945),preto=rgb(0,0,0),bordaF=rgb(.7,.7,.7);
+  const azul=rgb(.2,.8,.8),cinza=rgb(.588,.588,.588),claro=rgb(.8,.8,1),preto=rgb(0,0,0),bordaF=rgb(.7,.7,.7);
   const C={dt:{x:223.9,w:25.9},tr:{x:253,w:158},mo:{x:414.7,w:136.1},km:{x:554.4,w:29.5},fa:{x:587.5,w:30.2}};
   const fsT=Math.min(5,152/f.widthOfTextAtSize('A: Av. Pres. Juscelino Kubitschek de Oliveira, 275 - Parque Brasil 500, Paulínia - SP, 13140-',1));
   let lp=6.1,GAP=1.4,vazioH=6.5,PAD=4.7;const minL=3,Y0=134.3,YMAX=566;
@@ -824,7 +825,7 @@ async function montaKmPdf(u,month){
       pg.drawText(t,{x:449-196/2,y:T(27.7)-ts*.35,size:ts,font:fb});
       const fs0=4.7;
       pg.drawText('Eu,',{x:251,y:T(39.6)-fs0*.35,size:fs0,font:f});
-      const cx=(lab,val,x,bx,bw)=>{pg.drawText(lab,{x,y:T(50)-fs0*.35,size:fs0,font:f});pg.drawRectangle({x:bx,y:T(53.6),width:bw,height:7.2,color:rgb(.93,.93,.93),borderColor:rgb(.55,.55,.55),borderWidth:.4});ctr(pg,val,bx,bw,50,fs0,f)};
+      const cx=(lab,val,x,bx,bw)=>{pg.drawText(lab,{x,y:T(50)-fs0*.35,size:fs0,font:f});pg.drawRectangle({x:bx,y:T(53.6),width:bw,height:7.2,color:rgb(.753,.753,.753),borderColor:rgb(.55,.55,.55),borderWidth:.4});ctr(pg,val,bx,bw,50,fs0,f)};
       cx('Funcionário:',p.nome,251,280.8,164.2);cx('Matrícula:',p.matricula,457,481,29);cx('Empresa:','Global Hitss',531,554.7,32.8);
       const par=['Declaro estar ciente de que o reembolso por quilômetro rodado solicitado abaixo abrange os gastos referentes a: combustível, manutenção preventiva (troca de óleo, filtro de óleo, filtro de combustível, velas e filtro de ar, além de balanceamento e alinhamento), lavagem, troca de pneus, seguro, depreciação e IPVA.',
         'Afirmo ainda que o veículo de minha propriedade apresenta boas condições de uso, encontra-se devidamente segurado (inclusive com cobertura para danos materiais, pessoais e contra terceiros) e que minha Carteira Nacional de Habilitação (CNH) está vigente junto ao órgão emissor, atestando a mim a aptidão necessária para a condução de veículos.',
