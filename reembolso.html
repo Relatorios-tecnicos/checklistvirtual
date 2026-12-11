@@ -1641,7 +1641,7 @@ document.addEventListener('click',async ev=>{
     if(r.end){
       const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
       let ad=u.addresses.find(x=>norm(x.end)===norm(r.end));
-      if(!ad){ad={id:newId(),nome:r.nome||'Local do chamado',end:r.end};u.addresses.push(ad);save()}
+      if(!ad){ad={id:newId(),nome:r.nome||'Local do chamado',end:r.end};}
       const addOpt=sel=>{if(![...sel.options].some(o=>o.value===ad.end)){const o=document.createElement('option');o.value=ad.end;o.textContent=ad.nome+' — '+ad.end;sel.appendChild(o)}};
       f.querySelectorAll('select[name=stop]').forEach(addOpt);
       const sels=[...f.querySelectorAll('select[name=stop]')];
