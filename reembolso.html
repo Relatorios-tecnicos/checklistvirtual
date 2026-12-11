@@ -85,6 +85,7 @@ h1.page{font-size:22px;margin:18px 0 2px;letter-spacing:-.3px}
 .msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
 .msg.err{background:var(--err-soft);color:var(--err)}
 .msg.warn{background:var(--warn-soft);color:var(--warn)}
+.msg.chamado{background:var(--brand-soft);color:var(--brand)}
 .msg.ok{background:var(--ok-soft);color:var(--ok)}
 .msg.info{background:var(--info-soft);color:var(--info)}
 .tabs{display:flex;gap:6px;overflow:auto;margin:12px 0 10px}
@@ -300,7 +301,7 @@ function problemas(user,month){
     const d=fmtBR(e.date);
     if(!(+e.km>0))out.push({l:'err',m:`${d}: falta informar o km.`});
     if(!(e.stops&&e.stops.length))out.push({l:'err',m:`${d}: falta o endereço do atendimento.`});
-    if(!String(e.chamado||'').trim())out.push({l:'warn',m:`${d}: falta o número do chamado.`});
+    if(!String(e.chamado||'').trim())out.push({l:'warn',k:'chamado',m:`${d}: falta o número do chamado.`});
     if((+e.pedagio>0||+e.estac>0)&&false)out.push({});
   });
   if(false)out.push({l:'err',m:`O modelo do Reembolso KM comporta ${LIM.kmLinhas} dias; há ${c.rows.length}.`});
@@ -1367,7 +1368,7 @@ function vMes(){
       <div class="stat"><b>${brl(c.adiant)}</b><span>adiantamento</span></div>
       <div class="stat"><b>${brl(c.dif)}</b><span>${c.dif>=0?'a restituir ao colaborador':'a restituir à empresa'}</span></div>
     </div>
-    ${pr.map(x=>`<div class="msg ${x.l}">${esc(x.m)}</div>`).join('')}
+    ${pr.map(x=>`<div class="msg ${x.l} ${x.k||''}">${esc(x.m)}</div>`).join('')}
   </div>
   <div class="tabs">${tabs.map(t=>`<button class="tab ${prevTab===t[0]?'on':''}" data-act="ptab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
   ${prev}
