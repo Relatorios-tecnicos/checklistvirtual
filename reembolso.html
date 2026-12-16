@@ -833,6 +833,12 @@ async function montaComprovPdf(u){
   const fim=()=>{if(!row)return;row.style.opacity='';row.style.boxShadow='';row.style.position='';row.style.zIndex='';row=null;box=null};
   document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim);
 })();
+/* campo de parada: a setinha ▾ mostra todos os locais salvos (o texto antigo volta se nada for escolhido) */
+(()=>{const ehParada=t=>t&&t.matches&&t.matches('input[name=stop]');
+  document.addEventListener('pointerdown',e=>{const t=e.target;if(!ehParada(t))return;const b=t.getBoundingClientRect();if(e.clientX>b.right-38){t.dataset.prev=t.value;t.value=''}});
+  document.addEventListener('focusout',e=>{const t=e.target;if(!ehParada(t))return;if(!t.value&&t.dataset.prev){t.value=t.dataset.prev}delete t.dataset.prev});
+  document.addEventListener('input',e=>{const t=e.target;if(ehParada(t)&&t.value)delete t.dataset.prev});
+})();
 async function montaKmPdf(u,month){
   await lib('pdflib');await lib('jszip');
   const c=calc(u,month);const p=u.profile;const{PDFDocument,StandardFonts,rgb}=PDFLib;
