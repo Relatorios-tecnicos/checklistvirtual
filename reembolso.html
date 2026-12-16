@@ -108,6 +108,7 @@ nav.bottom svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:50;box-shadow:var(--shadow)}
 .stops .s{display:flex;gap:8px;margin-bottom:8px}
 .stops .s select{flex:1;width:100%}
+.stops .s input[name=stop]{flex:1;width:100%}
 .muted{color:var(--muted)}
 .small{font-size:13px}
 .empty{text-align:center;color:var(--muted);padding:22px 8px}
@@ -1265,7 +1266,7 @@ function draftSave(f){
   const k=f.dataset.form;if(k!=='entry'&&k!=='end')return;
   const d={v:{},stops:[],det:!!(f.querySelector('details')&&f.querySelector('details').open)};
   for(const el of f.elements){if(!el.name||el.name==='stop'||el.type==='file'||el.type==='submit'||el.type==='button')continue;d.v[el.name]=el.value}
-  d.stops=[...f.querySelectorAll('.stops .s')].map(r=>({v:r.querySelector('select').value,ch:r.dataset.ch||'',proj:r.dataset.proj||''}));
+  d.stops=[...f.querySelectorAll('.stops .s')].map(r=>({v:r.querySelector('[name=stop]').value,ch:r.dataset.ch||'',proj:r.dataset.proj||''}));
   d.fotos=k==='entry'?fotosForm.slice():null;
   const nova=JSON.stringify(d);if(DRAFT[draftKey(f)]&&JSON.stringify(DRAFT[draftKey(f)])===nova)return;
   DRAFT[draftKey(f)]=d;draftPersist();
@@ -1280,7 +1281,7 @@ function draftRestore(){
       let rows=box.querySelectorAll('.s');
       while(rows.length<d.stops.length){const c=rows[0].cloneNode(true);add.before(c);rows=box.querySelectorAll('.s')}
       while(rows.length>d.stops.length){rows[rows.length-1].remove();rows=box.querySelectorAll('.s')}
-      rows.forEach((r,i)=>{const x=d.stops[i];r.querySelector('select').value=x.v;r.dataset.ch=x.ch;r.dataset.proj=x.proj});
+      rows.forEach((r,i)=>{const x=d.stops[i];r.querySelector('[name=stop]').value=x.v;r.dataset.ch=x.ch;r.dataset.proj=x.proj});
     }
     const det=f.querySelector('details');if(det&&d.det)det.open=true;
     if(d.fotos){fotosForm=d.fotos.slice();drawFotos()}
@@ -1314,7 +1315,8 @@ function vLancar(){
     </div>
     <div class="field"><label class="f">Número do chamado</label><input type="text" name="chamado" value="${esc(e?e.chamado:'')}" placeholder="F000… ou 1-…" autocomplete="off"></div>
     <div class="field stops"><label class="f">Paradas do dia (em ordem)</label>
-      ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><span data-drag title="Arraste para reorganizar" aria-label="Arraste para reorganizar" style="cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;padding:0 6px;font-size:18px;line-height:1;color:var(--muted)">⋮⋮</span><select name="stop">${optsEnd(s)}</select><button type="button" class="btn sm" data-act="edstop" aria-label="Editar endereço" title="Editar o texto do endereço">✎</button><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
+      <datalist id="dlEnd">${u.addresses.map(a=>`<option value="${esc(a.end)}" label="${esc(a.nome)}"></option>`).join('')}</datalist>
+      ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><span data-drag title="Arraste para reorganizar" aria-label="Arraste para reorganizar" style="cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;padding:0 6px;font-size:18px;line-height:1;color:var(--muted)">⋮⋮</span><input type="text" name="stop" list="dlEnd" value="${esc(s||'')}" placeholder="Escolha ou escreva o endereço…" autocomplete="off" onfocus="this.select()"><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
       <button type="button" class="btn sm" data-act="addstop">+ parada</button>
     </div>
     <div class="grid3">
@@ -1506,7 +1508,7 @@ function download(name,data,type){
 }
 const XL='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 let ajusteId=null;
-function linhasParadas(f){return[...f.querySelectorAll('.stops .s')].filter(r=>r.querySelector('select').value)}
+function linhasParadas(f){return[...f.querySelectorAll('.stops .s')].filter(r=>r.querySelector('[name=stop]').value)}
 function projDaLinha(f,r){return r.dataset.proj||f.elements.projeto.value}
 function atualizaSplit(f){
   const ps=[...new Set(linhasParadas(f).map(r=>projDaLinha(f,r)))];
@@ -1541,11 +1543,11 @@ document.addEventListener('click',async ev=>{
   if(a==='view'){S.view=b.dataset.v;editId=null}
   else if(a==='ptab'){prevTab=b.dataset.t}
   else if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark'}
-  else if(a==='addstop'){const f=b.closest('form');const s=f.querySelector('.stops .s').cloneNode(true);s.querySelector('select').value='';s.dataset.ch='';s.dataset.proj='';b.before(s);return}
+  else if(a==='addstop'){const f=b.closest('form');const s=f.querySelector('.stops .s').cloneNode(true);s.querySelector('[name=stop]').value='';s.dataset.ch='';s.dataset.proj='';b.before(s);return}
   else if(a==='upstop'){const r=b.closest('.s');const p=r.previousElementSibling;if(p&&p.classList.contains('s'))p.before(r);return}
   else if(a==='downstop'){const r=b.closest('.s');const n=r.nextElementSibling;if(n&&n.classList.contains('s'))n.after(r);return}
-  else if(a==='edstop'){const row=b.closest('.s');const sel=row.querySelector('select');let inp=row.querySelector('input.edaddr');if(inp){inp.blur();return}inp=document.createElement('input');inp.type='text';inp.className='edaddr';inp.style.flex='1';inp.value=sel.value;inp.placeholder='Endereço completo, com cidade';let fechado=false;const fecha=()=>{if(fechado)return;fechado=true;inp.remove();sel.style.display=''};const aplicar=()=>{const v=inp.value.trim();if(v){let o=[...sel.options].find(x=>x.value===v);if(!o){o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o)}sel.value=v}fecha()};inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicar()}else if(e.key==='Escape'){fecha()}});inp.addEventListener('blur',aplicar);sel.style.display='none';sel.after(inp);inp.focus();inp.select();return}
-  else if(a==='rmstop'){const f=b.closest('form');const all=f.querySelectorAll('.stops .s');const row=b.closest('.s');const chs=(row.dataset.ch||'').split(' / ').map(x=>x.trim()).filter(Boolean);if(chs.length){const cf=f.elements.chamado;cf.value=cf.value.split(' / ').map(x=>x.trim()).filter(x=>x&&!chs.includes(x)).join(' / ')}if(all.length>1){row.remove()}else{row.querySelector('select').value='';row.dataset.ch='';row.dataset.proj=''}atualizaSplit(f);return}
+  else if(a==='edstop'){const row=b.closest('.s');const sel=row.querySelector('[name=stop]');let inp=row.querySelector('input.edaddr');if(inp){inp.blur();return}inp=document.createElement('input');inp.type='text';inp.className='edaddr';inp.style.flex='1';inp.value=sel.value;inp.placeholder='Endereço completo, com cidade';let fechado=false;const fecha=()=>{if(fechado)return;fechado=true;inp.remove();sel.style.display=''};const aplicar=()=>{const v=inp.value.trim();if(v){let o=[...sel.options].find(x=>x.value===v);if(!o){o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o)}sel.value=v}fecha()};inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplicar()}else if(e.key==='Escape'){fecha()}});inp.addEventListener('blur',aplicar);sel.style.display='none';sel.after(inp);inp.focus();inp.select();return}
+  else if(a==='rmstop'){const f=b.closest('form');const all=f.querySelectorAll('.stops .s');const row=b.closest('.s');const chs=(row.dataset.ch||'').split(' / ').map(x=>x.trim()).filter(Boolean);if(chs.length){const cf=f.elements.chamado;cf.value=cf.value.split(' / ').map(x=>x.trim()).filter(x=>x&&!chs.includes(x)).join(' / ')}if(all.length>1){row.remove()}else{row.querySelector('[name=stop]').value='';row.dataset.ch='';row.dataset.proj=''}atualizaSplit(f);return}
   else if(a==='edit'){editId=+b.dataset.id;const ed=u.entries.find(x=>x.id===editId);if(ed&&ed.fotos)await Promise.all(ed.fotos.map(f=>fotoGet(f.id)));window.scrollTo({top:0,behavior:'smooth'})}
   else if(a==='cancel'){draftClear('entry:'+editId);editId=null}
   else if(a==='del'){if(!confirm('Excluir este lançamento?'))return;u.entries=u.entries.filter(x=>x.id!==+b.dataset.id)}
@@ -1595,7 +1597,7 @@ document.addEventListener('click',async ev=>{
     window.scrollTo({top:0});setTimeout(()=>{const bt=document.querySelector('[data-act=calckm]');if(bt)bt.click()},80);return;
   }
   else if(a==='calckm'||a==='maps'){
-    const f=b.closest('form');const stops=[...f.querySelectorAll('select[name=stop]')].map(x=>x.value).filter(Boolean);const msg=document.getElementById('kmMsg');
+    const f=b.closest('form');const stops=[...f.querySelectorAll('input[name=stop]')].map(x=>x.value).filter(Boolean);const msg=document.getElementById('kmMsg');
     if(!stops.length){msg.textContent='Escolha ao menos um endereço.';return}
     if(a==='maps'){window.open(linkMaps(u.profile.home,stops),'_blank','noopener');return}
     b.disabled=true;msg.textContent='Calculando… (pode levar alguns segundos)';
@@ -1654,19 +1656,19 @@ document.addEventListener('click',async ev=>{
       const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
       let ad=u.addresses.find(x=>norm(x.end)===norm(r.end));
       if(!ad){ad={id:newId(),nome:r.nome||'Local do chamado',end:r.end};}
-      const addOpt=sel=>{if(![...sel.options].some(o=>o.value===ad.end)){const o=document.createElement('option');o.value=ad.end;o.textContent=ad.nome+' — '+ad.end;sel.appendChild(o)}};
-      f.querySelectorAll('select[name=stop]').forEach(addOpt);
-      const sels=[...f.querySelectorAll('select[name=stop]')];
+      
+      
+      const sels=[...f.querySelectorAll('input[name=stop]')];
       const vazio=sels.find(x=>!x.value);let row;
       if(vazio){vazio.value=ad.end;row=vazio.closest('.s')}
       else if(sels[sels.length-1].value!==ad.end){
-        const nova=sels[0].closest('.s').cloneNode(true);const ns=nova.querySelector('select');ns.value=ad.end;nova.dataset.ch='';nova.dataset.proj='';
+        const nova=sels[0].closest('.s').cloneNode(true);const ns=nova.querySelector('[name=stop]');ns.value=ad.end;nova.dataset.ch='';nova.dataset.proj='';
         f.querySelector('[data-act=addstop]').before(nova);row=nova;
       }else row=sels[sels.length-1].closest('.s');
       row.dataset.proj=r.projeto||f.elements.projeto.value;
       if(r.chamado)row.dataset.ch=(row.dataset.ch&&!row.dataset.ch.includes(r.chamado))?row.dataset.ch+' / '+r.chamado:(row.dataset.ch||r.chamado);
     }
-    const n=f.querySelectorAll('select[name=stop]').length;const multi=atualizaSplit(f);
+    const n=f.querySelectorAll('input[name=stop]').length;const multi=atualizaSplit(f);
     msg.textContent='Preenchido: '+[r.chamado,r.projeto,r.end].filter(Boolean).join(' · ')+'.'+(n>1?` O dia tem ${n} paradas (casa → ... → casa).`:'')+(multi?' Dia com projetos diferentes: o km será repartido entre eles.':'')+' Cole outro chamado do mesmo dia para somar a parada, ou calcule o km.'+aviso;
     document.getElementById('cola').value='';
     return;
