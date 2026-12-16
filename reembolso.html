@@ -834,10 +834,26 @@ async function montaComprovPdf(u){
   document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim);
 })();
 /* campo de parada: a setinha ▾ mostra todos os locais salvos (o texto antigo volta se nada for escolhido) */
-(()=>{const ehParada=t=>t&&t.matches&&t.matches('input[name=stop]');
-  document.addEventListener('pointerdown',e=>{const t=e.target;if(!ehParada(t))return;const b=t.getBoundingClientRect();if(e.clientX>b.right-38){t.dataset.prev=t.value;t.value=''}});
-  document.addEventListener('focusout',e=>{const t=e.target;if(!ehParada(t))return;if(!t.value&&t.dataset.prev){t.value=t.dataset.prev}delete t.dataset.prev});
-  document.addEventListener('input',e=>{const t=e.target;if(ehParada(t)&&t.value)delete t.dataset.prev});
+(()=>{const ehP=t=>t&&t.matches&&t.matches('input[name=stop]');
+let pop=null,cur=null;
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fecha=()=>{if(pop)pop.remove();pop=null;cur=null};
+const locais=()=>[...document.querySelectorAll('#dlEnd option')].map(o=>({n:o.getAttribute('label')||'',e:o.value}));
+const mostra=(inp,filtro)=>{fecha();const q=norm(filtro);let l=locais();if(q)l=l.filter(x=>norm(x.n+' '+x.e).includes(q));if(!l.length)return;
+const cs=getComputedStyle(inp);const p=document.createElement('div');p.setAttribute('data-endpop','1');
+p.style.cssText='margin:-4px 0 10px 0;border:1px solid '+cs.borderTopColor+';border-radius:12px;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:'+cs.backgroundColor+';color:'+cs.color+';box-shadow:0 6px 18px rgba(0,0,0,.18)';
+l.forEach(x=>{const d=document.createElement('div');d.style.cssText='padding:10px 12px;border-bottom:1px solid '+cs.borderTopColor+';cursor:pointer';d.dataset.val=x.e;
+const n=document.createElement('div');n.textContent=x.n||x.e;n.style.cssText='font-weight:600;font-size:15px';d.appendChild(n);
+if(x.n){const e=document.createElement('div');e.textContent=x.e;e.style.cssText='font-size:13px;opacity:.75;margin-top:2px;word-break:break-word';d.appendChild(e)}
+p.appendChild(d)});
+p.addEventListener('mousedown',e=>e.preventDefault());
+p.addEventListener('click',e=>{const d=e.target.closest('[data-val]');if(!d||!cur)return;const i=cur;fecha();i.value=d.dataset.val;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));i.blur()});
+const row=inp.closest('.s')||inp.parentElement;row.after(p);pop=p;cur=inp};
+document.addEventListener('focusin',e=>{const t=e.target;if(ehP(t))mostra(t,'');else if(pop&&!pop.contains(t))fecha()});
+document.addEventListener('pointerdown',e=>{const t=e.target;if(ehP(t)&&document.activeElement===t&&!pop)mostra(t,'');else if(pop&&!pop.contains(t)&&t!==cur)fecha()});
+document.addEventListener('input',e=>{const t=e.target;if(ehP(t)&&e.isTrusted!==false)mostra(t,t.value)});
+document.addEventListener('focusout',e=>{if(ehP(e.target))setTimeout(()=>{if(document.activeElement!==cur)fecha()},200)});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act=rmstop],[data-act=addstop]'))fecha()});
 })();
 async function montaKmPdf(u,month){
   await lib('pdflib');await lib('jszip');
@@ -1322,7 +1338,7 @@ function vLancar(){
     <div class="field"><label class="f">Número do chamado</label><input type="text" name="chamado" value="${esc(e?e.chamado:'')}" placeholder="F000… ou 1-…" autocomplete="off"></div>
     <div class="field stops"><label class="f">Paradas do dia (em ordem)</label>
       <datalist id="dlEnd">${u.addresses.map(a=>`<option value="${esc(a.end)}" label="${esc(a.nome)}"></option>`).join('')}</datalist>
-      ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><span data-drag title="Arraste para reorganizar" aria-label="Arraste para reorganizar" style="cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;padding:0 6px;font-size:18px;line-height:1;color:var(--muted)">⋮⋮</span><input type="text" name="stop" list="dlEnd" value="${esc(s||'')}" placeholder="Escolha ou escreva o endereço…" autocomplete="off" onfocus="this.select()"><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
+      ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><span data-drag title="Arraste para reorganizar" aria-label="Arraste para reorganizar" style="cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;padding:0 6px;font-size:18px;line-height:1;color:var(--muted)">⋮⋮</span><input type="text" name="stop" value="${esc(s||'')}" placeholder="Escolha ou escreva o endereço…" autocomplete="off" onfocus="this.select()"><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
       <button type="button" class="btn sm" data-act="addstop">+ parada</button>
     </div>
     <div class="grid3">
