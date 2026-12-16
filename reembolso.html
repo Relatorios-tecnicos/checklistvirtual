@@ -1468,7 +1468,7 @@ function vEnd(){
   <div class="card"><h2>Minha residência</h2><p class="sub">Ponto de partida e de retorno de todo dia.</p>
     <form data-form="home"><div class="field"><input type="text" name="home" value="${esc(p.home)}" required></div><button class="btn primary" type="submit">Salvar residência</button></form></div>
   <div class="card"><h2>Locais de atendimento</h2><p class="sub">Escolha-os ao lançar o dia. Se o site não achar o local certo, escreva o endereço e, no fim, as coordenadas do Google Maps (ex.: -22.4101, -47.5603).</p>
-    <div class="list">${u.addresses.map(a=>`<div class="item"><div class="t"><b>${esc(a.nome)}</b><span class="num"><button class="btn sm" data-act="rmend" data-id="${a.id}">Excluir</button></span></div><div class="tr">${esc(a.end)}</div></div>`).join('')||'<div class="empty">Nenhum local.</div>'}</div>
+    <div class="list">${u.addresses.map(a=>`<div class="item"><div class="t"><b>${esc(a.nome)}</b><span class="num"><button class="btn sm" data-act="edend" data-id="${a.id}">Editar</button> <button class="btn sm" data-act="rmend" data-id="${a.id}">Excluir</button></span></div><div class="tr">${esc(a.end)}</div></div>`).join('')||'<div class="empty">Nenhum local.</div>'}</div>
     <form data-form="end" style="margin-top:14px"><div class="field"><label class="f">Nome</label><input type="text" name="nome" required></div><div class="field"><label class="f">Endereço completo</label><input type="text" name="end" required></div><button class="btn" type="submit">Adicionar local</button></form></div>
   <div class="card"><h2>Dados do relatório</h2><p class="sub">Aparecem nas planilhas. Preenchidos uma vez.</p>
     <form data-form="perfil">
@@ -1548,6 +1548,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='edit'){editId=+b.dataset.id;const ed=u.entries.find(x=>x.id===editId);if(ed&&ed.fotos)await Promise.all(ed.fotos.map(f=>fotoGet(f.id)));window.scrollTo({top:0,behavior:'smooth'})}
   else if(a==='cancel'){draftClear('entry:'+editId);editId=null}
   else if(a==='del'){if(!confirm('Excluir este lançamento?'))return;u.entries=u.entries.filter(x=>x.id!==+b.dataset.id)}
+  else if(a==='edend'){const x=u.addresses.find(y=>y.id===+b.dataset.id);if(!x)return;const f=document.querySelector('form[data-form=end]');if(!f)return;f.elements.nome.value=x.nome;f.elements.end.value=x.end;f.dataset.edit=x.id;f.querySelector('button[type=submit]').textContent='Salvar alteração';f.scrollIntoView({behavior:'smooth',block:'center'});f.elements.nome.focus();return}
   else if(a==='rmend'){u.addresses=u.addresses.filter(x=>x.id!==+b.dataset.id)}
   else if(a==='enviar'){stat(u,S.month).s='Enviado';stat(u,S.month).motivo='';stat(u,S.month).dias=[];stat(u,S.month).feitos=[];toast('Enviado para aprovação')}
   else if(a==='recolher'){stat(u,S.month).s='Rascunho';toast('Envio recolhido')}
@@ -1819,7 +1820,7 @@ document.addEventListener('submit',async ev=>{
     if(!obj.date.startsWith(S.month))S.month=obj.date.slice(0,7);
     toast('Lançamento salvo');
   }else if(kind==='home'){ev.preventDefault();u.profile.home=String(fd.get('home')).trim();toast('Residência salva')}
-  else if(kind==='end'){ev.preventDefault();u.addresses.push({id:newId(),nome:String(fd.get('nome')).trim(),end:String(fd.get('end')).trim()});toast('Local adicionado')}
+  else if(kind==='end'){ev.preventDefault();{const nm=String(fd.get('nome')).trim(),en=String(fd.get('end')).trim();const ed=u.addresses.find(x=>x.id===+f.dataset.edit);if(ed){ed.nome=nm;ed.end=en;toast('Local atualizado')}else{u.addresses.push({id:newId(),nome:nm,end:en});toast('Local adicionado')}}}
   else if(kind==='acessos'){
     ev.preventDefault();
     const lista=n=>[...new Set(String(fd.get(n)||'').split(/[\n,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))];
