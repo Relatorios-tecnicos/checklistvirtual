@@ -825,6 +825,13 @@ async function montaComprovPdf(u){
   return out.getPageCount()?await out.save():null;
 }
 /* PDF do Reembolso KM: reproduz a "Declaração para reembolso de quilometragem" (modelo do Excel) */
+/* arrastar paradas (alça ⋮⋮), como no Google Maps */
+(()=>{let row=null,box=null;
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-drag]');if(!h)return;row=h.closest('.s');if(!row)return;box=row.parentElement;e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch(_){}row.style.opacity='.55';row.style.boxShadow='0 4px 14px rgba(0,0,0,.25)';row.style.position='relative';row.style.zIndex='5'});
+  document.addEventListener('pointermove',e=>{if(!row)return;const y=e.clientY;const outros=[...box.querySelectorAll('.s')].filter(r=>r!==row);const alvo=outros.find(r=>{const b=r.getBoundingClientRect();return y<b.top+b.height/2});if(alvo){if(row.nextElementSibling!==alvo)alvo.before(row)}else{const ad=box.querySelector('[data-act=addstop]');if(ad&&row.nextElementSibling!==ad)ad.before(row)}});
+  const fim=()=>{if(!row)return;row.style.opacity='';row.style.boxShadow='';row.style.position='';row.style.zIndex='';row=null;box=null};
+  document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim);
+})();
 async function montaKmPdf(u,month){
   await lib('pdflib');await lib('jszip');
   const c=calc(u,month);const p=u.profile;const{PDFDocument,StandardFonts,rgb}=PDFLib;
@@ -1307,7 +1314,7 @@ function vLancar(){
     </div>
     <div class="field"><label class="f">Número do chamado</label><input type="text" name="chamado" value="${esc(e?e.chamado:'')}" placeholder="F000… ou 1-…" autocomplete="off"></div>
     <div class="field stops"><label class="f">Paradas do dia (em ordem)</label>
-      ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><select name="stop">${optsEnd(s)}</select><button type="button" class="btn sm" data-act="upstop" aria-label="Subir parada">↑</button><button type="button" class="btn sm" data-act="downstop" aria-label="Descer parada">↓</button><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
+      ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><span data-drag title="Arraste para reorganizar" aria-label="Arraste para reorganizar" style="cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;padding:0 6px;font-size:18px;line-height:1;color:var(--muted)">⋮⋮</span><select name="stop">${optsEnd(s)}</select><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
       <button type="button" class="btn sm" data-act="addstop">+ parada</button>
     </div>
     <div class="grid3">
