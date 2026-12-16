@@ -1308,7 +1308,7 @@ function vLancar(){
     <div class="field"><label class="f">Número do chamado</label><input type="text" name="chamado" value="${esc(e?e.chamado:'')}" placeholder="F000… ou 1-…" autocomplete="off"></div>
     <div class="field stops"><label class="f">Paradas do dia (em ordem)</label>
       ${stops.map((s,i)=>`<div class="s" data-ch="${esc(e&&e.metas&&e.metas[i]?e.metas[i].ch:'')}" data-proj="${esc(e&&e.metas&&e.metas[i]?e.metas[i].proj:'')}"><select name="stop">${optsEnd(s)}</select><button type="button" class="btn sm" data-act="rmstop" aria-label="Remover parada">×</button></div>`).join('')}
-      <button type="button" class="btn sm" data-act="addstop">+ parada</button>
+      <button type="button" class="btn sm" data-act="addstop">+ parada</button> <button type="button" class="btn sm" data-act="invstop">⇅ inverter ordem</button>
     </div>
     <div class="grid3">
       <div class="field"><label class="f">Km do dia</label><input type="number" name="km" min="0" step="1" inputmode="numeric" value="${e?e.km:''}" required></div>
@@ -1535,6 +1535,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='ptab'){prevTab=b.dataset.t}
   else if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark'}
   else if(a==='addstop'){const f=b.closest('form');const s=f.querySelector('.stops .s').cloneNode(true);s.querySelector('select').value='';s.dataset.ch='';s.dataset.proj='';b.before(s);return}
+  else if(a==='invstop'){const f=b.closest('form');const ad=f.querySelector('[data-act=addstop]');[...f.querySelectorAll('.stops .s')].reverse().forEach(r=>ad.before(r));return}
   else if(a==='rmstop'){const f=b.closest('form');const all=f.querySelectorAll('.stops .s');const row=b.closest('.s');const chs=(row.dataset.ch||'').split(' / ').map(x=>x.trim()).filter(Boolean);if(chs.length){const cf=f.elements.chamado;cf.value=cf.value.split(' / ').map(x=>x.trim()).filter(x=>x&&!chs.includes(x)).join(' / ')}if(all.length>1){row.remove()}else{row.querySelector('select').value='';row.dataset.ch='';row.dataset.proj=''}atualizaSplit(f);return}
   else if(a==='edit'){editId=+b.dataset.id;const ed=u.entries.find(x=>x.id===editId);if(ed&&ed.fotos)await Promise.all(ed.fotos.map(f=>fotoGet(f.id)));window.scrollTo({top:0,behavior:'smooth'})}
   else if(a==='cancel'){draftClear('entry:'+editId);editId=null}
