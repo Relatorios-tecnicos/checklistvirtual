@@ -333,6 +333,18 @@ function parseChamado(t){
   let end=(g(/Endere[\u00e7c]o[ \t\u00a0]*:[ \t\u00a0]*([^\n]+?)(?=[ \t\u00a0]{2,}[A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff \t\u00a0\/]{1,40}:|[ \t\u00a0]+Atividades[ \t\u00a0]+previstas|\n|$)/i)||'').replace(/[\u2013\u2014]/g,'-').replace(/[ \t\u00a0]+/g,' ').replace(/ ,/g,',').replace(/[,;\s-]+$/,'')||g(/Endere[çc]o do atendimento:\s*(.+)/i)||g(/^Endere[çc]o\s*\n\s*(.+)$/im)||g(/^Endere[çc]o:\s*(.+)$/im);
   const cep=g(/CEP\/C[óo]digo Postal\s*\n?\s*(\d{5}-?\d{3})/i);
   if(end&&cep&&!/\d{5}-?\d{3}/.test(end))end+=', '+cep.replace(/^(\d{5})-?(\d{3})$/,'$1-$2');
+  {const numOk=x=>!!x&&!/^0+$/.test(x)&&!/^s\/?n$/i.test(x);
+   const semCep=s=>String(s||'').replace(/\d{5}-?\d{3}/g,' ');
+   const temNum=s=>{const m=semCep(s).match(/(?:^|[\s,])(\d{1,5}[A-Za-z]?)(?=[\s,\-]|$)/);return !!m&&numOk(m[1])};
+   const numTop=g(/N[uú]mero do Logradouro\s*:?\s*\n?\s*([0-9]+[A-Za-z]?)\b/i);
+   const cid=g(/^Cidade\s*:?\s*\n\s*(.+)$/im),uf=g(/^ESTADO\s*:?\s*\n\s*([A-Za-z]{2})\s*$/im);
+   let descEnd='';const md=/ENDERE[ÇC]O\s*[:\-\u2013]\s*([\s\S]{5,220}?)\s*CEP\s*:?\s*(\d{5})-?(\d{3})/i.exec(t);
+   if(md)descEnd=md[1].replace(/[\u2013\u2014]/g,'-').replace(/\s+/g,' ').replace(/[,;\s-]+$/,'')+', '+md[2]+'-'+md[3];
+   if(!temNum(end)){
+     if(descEnd&&temNum(descEnd)&&(!numOk(numTop)||new RegExp('(^|[^0-9])'+numTop+'([^0-9]|$)').test(semCep(descEnd))))end=descEnd;
+     else if(numOk(numTop)&&end){const ce=(end.match(/\d{5}-?\d{3}\s*$/)||[''])[0];const base=end.replace(/,?\s*\d{5}-?\d{3}\s*$/,'');
+       end=base+', '+numTop+(cid&&!base.toLowerCase().includes(cid.toLowerCase())?', '+cid+(uf?' - '+uf:''):'')+(ce?', '+ce:'')}
+   }}
   end=limpaEnd(end);r.end=end;
   let nome=g(/^Nome:\s*(.+)$/im);
   if(!nome&&r.projeto==='TELMEX')nome=g(/Servi[çc]o:\s*(.+)$/im);
