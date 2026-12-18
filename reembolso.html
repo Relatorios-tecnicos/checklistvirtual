@@ -660,7 +660,7 @@ async function genControle(user,month){
   const styles=new Styles(await zip.file('xl/styles.xml').async('string'));
   c.rows.forEach((e,i)=>{
     const r=2+i;
-    sheet.set('A'+r,p.nome);sheet.set('B'+r,c.adiant);sheet.set('C'+r,c.total);sheet.set('D'+r,c.dif);
+    sheet.set('A'+r,p.nome);sheet.set('B'+r,c.adiant);sheet.set('C'+r,c.total);sheet.set('D'+r,Math.abs(+c.dif||0));
     sheet.set('E'+r,serial(e.date),styles.date(sheet.style('E'+r)));sheet.set('F'+r,e.chamado||'');sheet.set('G'+r,e.trajeto);
     sheet.set('H'+r,projLabel(e));sheet.set('I'+r,+e.km||null);
     sheet.set('J'+r,+e.pedagio>0?+e.pedagio:null,sheet.style('K'+r));sheet.set('K'+r,+e.estac>0?+e.estac:null);
